@@ -456,6 +456,61 @@ func standardTree() throws -> Fixture {
     }
 }
 
+@Suite struct DoubleTapTests {
+    typealias Step = (DoubleTapDetector.Change, TimeInterval, UInt64)
+
+    /// Feeds the steps and reports whether the last one fired (and no earlier one did).
+    func fires(_ steps: [Step]) -> Bool {
+        var detector = DoubleTapDetector()
+        var results: [Bool] = []
+        for (change, time, activity) in steps {
+            results.append(detector.handle(change, at: time, activity: activity))
+        }
+        return results.last == true && !results.dropLast().contains(true)
+    }
+
+    @Test func twoQuickTapsFire() {
+        #expect(fires([(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.none, 0.3, 5)]))
+    }
+
+    @Test func singleTapDoesNotFire() {
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 5)]))
+    }
+
+    @Test func slowSecondTapDoesNotFire() {
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.6, 5), (.none, 0.7, 5)]))
+    }
+
+    @Test func heldKeyDoesNotFire() {
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.5, 5), (.targetOnly, 0.6, 5), (.none, 0.7, 5)]))
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.none, 0.9, 5)]))
+    }
+
+    @Test func keyPressedMeanwhileDoesNotFire() {
+        // ⌘C then ⌘V: the activity counter moved.
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 6), (.targetOnly, 0.2, 6), (.none, 0.3, 7)]))
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.none, 0.3, 6)]))
+    }
+
+    @Test func otherModifierDoesNotFire() {
+        #expect(!fires([(.targetOnly, 0, 5), (.other, 0.05, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.none, 0.3, 5)]))
+        #expect(!fires([(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.other, 0.25, 5), (.none, 0.3, 5)]))
+    }
+
+    @Test func recoversAfterAFailedAttempt() {
+        #expect(fires([(.targetOnly, 0, 5), (.none, 0.1, 6),
+                       (.targetOnly, 1.0, 6), (.none, 1.1, 6), (.targetOnly, 1.2, 6), (.none, 1.3, 6)]))
+    }
+
+    @Test func thirdTapStartsOver() {
+        var detector = DoubleTapDetector()
+        let steps: [Step] = [(.targetOnly, 0, 5), (.none, 0.1, 5), (.targetOnly, 0.2, 5), (.none, 0.3, 5),
+                             (.targetOnly, 0.4, 5), (.none, 0.5, 5)]
+        let results = steps.map { detector.handle($0.0, at: $0.1, activity: $0.2) }
+        #expect(results == [false, false, false, true, false, false])
+    }
+}
+
 final class Seen: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Set<String> = []

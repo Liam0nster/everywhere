@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import EverywhereCore
 
 /// A system-wide keyboard shortcut. Needs no special permission.
 final class HotKey {
@@ -53,5 +54,59 @@ final class HotKey {
             98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
         ]
         return text + (named[event.keyCode] ?? (event.charactersIgnoringModifiers ?? "?").uppercased())
+    }
+}
+
+/// Calls `action` when ⌘ is pressed twice in a row, in any app.
+///
+/// Only modifier changes are observed; no keystrokes are read.
+final class DoubleCommandTap {
+    var action: (() -> Void)?
+    private var monitors: [Any] = []
+    private var detector = DoubleTapDetector()
+
+    deinit { stop() }
+
+    func start() {
+        guard monitors.isEmpty else { return }
+        detector.reset()
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: { [weak self] event in
+            self?.handle(event)
+        }) {
+            monitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { [weak self] event in
+            self?.handle(event)
+            return event
+        }) {
+            monitors.append(local)
+        }
+    }
+
+    func stop() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors.removeAll()
+    }
+
+    private func handle(_ event: NSEvent) {
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control, .function, .capsLock])
+        let change: DoubleTapDetector.Change
+        if flags == .command {
+            change = .targetOnly
+        } else if flags.isEmpty {
+            change = .none
+        } else {
+            change = .other
+        }
+        if detector.handle(change, at: event.timestamp, activity: Self.activityCount()) {
+            action?()
+        }
+    }
+
+    /// Key and mouse presses so far this login session; only the count is available.
+    private static func activityCount() -> UInt64 {
+        [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].reduce(0) {
+            $0 + UInt64(CGEventSource.counterForEventType(.combinedSessionState, eventType: $1))
+        }
     }
 }

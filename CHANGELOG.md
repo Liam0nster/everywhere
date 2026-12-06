@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Press ⌘ twice in any app to show or hide the window (on by default; Settings →
+  General).
+- A one-time prompt and a Settings button lead to the Siri keyboard shortcut,
+  which uses the same keys by default on recent macOS.
+
 ## 1.0.0
 
 First release.

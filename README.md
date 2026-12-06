@@ -18,8 +18,8 @@ them as fast as you can type.
   and changes made while the app was closed are picked up at the next launch.
 - **A proper Mac file list.** Sort by any column, Quick Look with Space, drag
   files out, reveal in Finder, copy paths, move to Trash.
-- **Out of the way.** Lives in the menu bar: click the icon to show or hide the
-  window. Optional global shortcut and open at login.
+- **Out of the way.** Press ⌘ twice anywhere to show or hide the window, or
+  click the menu bar icon. Optional custom shortcut and open at login.
 
 On one Apple silicon Mac with 2.9 million files, the first index took about
 20 seconds, searches took 2–10 ms, and the app used about 230 MB of memory.

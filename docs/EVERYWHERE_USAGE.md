@@ -143,14 +143,18 @@ Right-click a row for the same actions.
 
 - **Show Everywhere in the menu bar** – on by default. Click the icon to show or
   hide the window; right-click it for Settings and Quit.
+- **Show the window by pressing ⌘ twice** – on by default. Tap ⌘ twice quickly,
+  in any app, to show or hide the window. If macOS also opens Type to Siri,
+  click **Open Siri Settings…** and set Siri's **Keyboard shortcut** to Off or
+  to different keys. Everywhere points this out once after the first launch.
 - **Show the window with a keyboard shortcut** – click the shortcut button and
   press a new combination to change it. It needs ⌘, ⌃, or ⌥.
 - **Open Everywhere when you log in.**
 - **Keep the index between launches** – on by default. Off means a full
   re-index every launch and no index file on disk.
 
-With the menu bar icon or the shortcut on, closing the window leaves Everywhere
-running so the index stays current. With both off, closing the window quits.
+With any of these three on, closing the window leaves Everywhere running so the
+index stays current. With all of them off, closing the window quits.
 
 **Index**
 
@@ -171,6 +175,7 @@ leave `/Volumes` in **Folders to skip**. The drive is indexed as its own root.
 | Files in Mail, Messages, Safari, or other apps are missing | Turn on Full Disk Access (Settings → Index shows the current state) |
 | Full Disk Access is on but the app says it is off after an update | Switch it off and on again in System Settings, then reopen Everywhere |
 | Results look out of date | Everywhere menu → **Rebuild Index** |
+| Pressing ⌘ twice also opens Siri | System Settings → Apple Intelligence & Siri → **Keyboard shortcut** → Off, or another key |
 | The global shortcut does nothing | Another app owns that combination; pick a different one |
 | "Open at login" shows an error | Move Everywhere into /Applications first |
 

@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var mainWindow: MainWindowController!
     private var statusItem: NSStatusItem?
     private let hotKey = HotKey()
+    private let doubleCommand = DoubleCommandTap()
     private var auxiliaryWindows: [String: NSWindow] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -13,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.mainMenu = buildMenu()
         mainWindow = MainWindowController(controller: controller)
         hotKey.action = { [weak self] in self?.toggleMainWindow() }
+        doubleCommand.action = { [weak self] in self?.toggleMainWindow() }
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(applyMenuBarSetting), name: .menuBarSettingsChanged, object: nil)
@@ -27,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if Prefs.bool(Prefs.Key.onboardingDone) {
             controller.start()
             mainWindow.show()
+            offerSiriShortcutHint()
         } else {
             showWelcome()
         }
@@ -36,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Stay resident only if there is another way back to the window.
         Prefs.bool(Prefs.Key.onboardingDone)
             && !Prefs.bool(Prefs.Key.showMenuBarIcon) && !Prefs.bool(Prefs.Key.hotKeyEnabled)
+            && !Prefs.bool(Prefs.Key.doubleCommandEnabled)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -84,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc private func applyHotKeySetting() {
+        if Prefs.bool(Prefs.Key.doubleCommandEnabled) { doubleCommand.start() } else { doubleCommand.stop() }
         guard Prefs.bool(Prefs.Key.hotKeyEnabled) else {
             hotKey.unregister()
             return
@@ -95,6 +100,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.messageText = "That shortcut is already in use"
             alert.informativeText = "Choose a different shortcut in Settings."
             alert.runModal()
+        }
+    }
+
+    /// Shown once: macOS may answer the same keys with Type to Siri.
+    private func offerSiriShortcutHint() {
+        guard Prefs.bool(Prefs.Key.doubleCommandEnabled), !Prefs.bool(Prefs.Key.siriHintShown),
+              let window = mainWindow.window else { return }
+        Prefs.set(true, Prefs.Key.siriHintShown)
+        let alert = NSAlert()
+        alert.messageText = "Press ⌘ twice to show Everywhere"
+        alert.informativeText = "This works in any app. macOS can use the same keys for Type to Siri. "
+            + "If Siri opens too, go to Apple Intelligence & Siri in System Settings and set "
+            + "Keyboard shortcut to Off or to different keys."
+        alert.addButton(withTitle: "Open Siri Settings")
+        alert.addButton(withTitle: "Not Now")
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn { Access.openSiriSettings() }
         }
     }
 
@@ -152,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             self.mainWindow.show()
             self.auxiliaryWindows["welcome"]?.close()
             self.auxiliaryWindows["welcome"] = nil
+            self.offerSiriShortcutHint()
         })
     }
 

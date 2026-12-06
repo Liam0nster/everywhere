@@ -18,6 +18,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = true
     @AppStorage(Prefs.Key.hotKeyEnabled) private var hotKeyEnabled = false
+    @AppStorage(Prefs.Key.doubleCommandEnabled) private var doubleCommandEnabled = true
     @AppStorage(Prefs.Key.persistIndex) private var persistIndex = true
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -28,6 +29,16 @@ private struct GeneralSettings: View {
                 .onChange(of: showMenuBarIcon) { _ in
                     NotificationCenter.default.post(name: .menuBarSettingsChanged, object: nil)
                 }
+            Toggle("Show the window by pressing ⌘ twice", isOn: $doubleCommandEnabled)
+                .onChange(of: doubleCommandEnabled) { _ in
+                    NotificationCenter.default.post(name: .hotKeySettingsChanged, object: nil)
+                }
+            HStack {
+                Text("If Siri opens too, change its keyboard shortcut.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("Open Siri Settings…") { Access.openSiriSettings() }
+                    .controlSize(.small)
+            }
             HStack {
                 Toggle("Show the window with a keyboard shortcut:", isOn: $hotKeyEnabled)
                     .onChange(of: hotKeyEnabled) { _ in
@@ -35,7 +46,7 @@ private struct GeneralSettings: View {
                     }
                 ShortcutRecorder().frame(width: 130, height: 22).disabled(!hotKeyEnabled)
             }
-            Text("With either of these on, Everywhere keeps running after its window is closed.")
+            Text("With any of these on, Everywhere keeps running after its window is closed.")
                 .font(.callout).foregroundStyle(.secondary)
 
             Toggle("Open Everywhere when you log in", isOn: $openAtLogin)

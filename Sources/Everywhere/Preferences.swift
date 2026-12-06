@@ -18,6 +18,8 @@ enum Prefs {
         static let hotKeyCode = "hotKeyCode"
         static let hotKeyModifiers = "hotKeyModifiers"
         static let hotKeyLabel = "hotKeyLabel"
+        static let doubleCommandEnabled = "doubleCommandEnabled"
+        static let siriHintShown = "siriHintShown"
         static let onboardingDone = "onboardingDone"
         static let matchCase = "matchCase"
         static let matchPath = "matchPath"
@@ -41,6 +43,7 @@ enum Prefs {
             Key.hotKeyCode: 49,            // Space
             Key.hotKeyModifiers: 0x1800,   // Control + Option
             Key.hotKeyLabel: "⌃⌥Space",
+            Key.doubleCommandEnabled: true,
         ])
     }
 
@@ -73,6 +76,13 @@ enum Access {
             if errno != ENOENT { return false }
         }
         return false
+    }
+
+    /// Where the Type to Siri shortcut (⌘ twice by default) can be changed.
+    static func openSiriSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     static func openSettings() {

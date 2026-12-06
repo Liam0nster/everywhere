@@ -14,6 +14,7 @@ Sources/
     IndexCache.swift         save/load the index
     FileWatcher.swift        FSEvents wrapper
     Bytes.swift              case folding, wildcard matching, path helpers
+    DoubleTap.swift          timing rules for the press-⌘-twice shortcut
   Everywhere/              the app
     main.swift, AppDelegate.swift     menus, windows, menu bar item, shortcut
     IndexController.swift             index lifecycle
