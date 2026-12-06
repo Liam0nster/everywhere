@@ -1,0 +1,27 @@
+name: Release
+
+# Pushing a tag like v1.0.0 builds the DMG and attaches it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches VERSION
+        run: test "v$(tr -d '[:space:]' < VERSION)" = "$GITHUB_REF_NAME"
+      - name: Test
+        run: swift test
+      - name: Build DMG
+        run: |
+          BUILD="$GITHUB_RUN_NUMBER" scripts/build-app.sh
+          scripts/make-dmg.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/Everywhere-*.dmg --generate-notes

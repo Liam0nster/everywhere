@@ -1,0 +1,22 @@
+# Build output
+.build/
+build/
+*.dmg
+
+# SwiftPM / Xcode
+.swiftpm/
+Package.resolved
+*.xcodeproj
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Local notes and tooling
+*.kno
+KNO_INDEX.md
+QUESTIONS-*.md
+.claude/
+.env
+.env.*
