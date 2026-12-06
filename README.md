@@ -31,7 +31,7 @@ On one Apple silicon Mac with 2.9 million files, the first index took about
 Requires macOS 13 or later. Runs natively on Apple silicon and Intel.
 
 1. Download `Everywhere-<version>.dmg` from the
-   [Releases](https://github.com/Liam0nster/everywhere-macos/releases) page.
+   [Releases](https://github.com/Liam0nster/everywhere/releases) page.
 2. Open it and drag **Everywhere** into **Applications**.
 3. Open Everywhere. The app is not notarized by Apple, so the first time macOS
    will refuse. Go to **System Settings → Privacy & Security**, scroll down, and
@@ -52,8 +52,8 @@ You need the Xcode Command Line Tools (`xcode-select --install`). Full Xcode is
 not required.
 
 ```sh
-git clone https://github.com/Liam0nster/everywhere-macos.git
-cd everywhere-macos
+git clone https://github.com/Liam0nster/everywhere.git
+cd everywhere
 scripts/install.sh        # builds and copies Everywhere.app to /Applications
 ```
 
