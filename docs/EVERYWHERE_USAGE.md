@@ -141,7 +141,8 @@ Right-click a row for the same actions.
 
 **General**
 
-- **Show Everywhere in the menu bar** – click the icon to show or hide the window.
+- **Show Everywhere in the menu bar** – on by default. Click the icon to show or
+  hide the window; right-click it for Settings and Quit.
 - **Show the window with a keyboard shortcut** – click the shortcut button and
   press a new combination to change it. It needs ⌘, ⌃, or ⌥.
 - **Open Everywhere when you log in.**
@@ -149,7 +150,7 @@ Right-click a row for the same actions.
   re-index every launch and no index file on disk.
 
 With the menu bar icon or the shortcut on, closing the window leaves Everywhere
-running so the index stays warm. With both off, closing the window quits.
+running so the index stays current. With both off, closing the window quits.
 
 **Index**
 

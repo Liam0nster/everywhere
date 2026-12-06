@@ -16,7 +16,7 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = false
+    @AppStorage(Prefs.Key.showMenuBarIcon) private var showMenuBarIcon = true
     @AppStorage(Prefs.Key.hotKeyEnabled) private var hotKeyEnabled = false
     @AppStorage(Prefs.Key.persistIndex) private var persistIndex = true
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled

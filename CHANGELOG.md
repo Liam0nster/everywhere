@@ -10,4 +10,4 @@ First release.
 - Keeps the index current as files change, including changes made while the
   app was not running.
 - Sort by name, path, size, or date. Open, reveal, Quick Look, copy, drag, trash.
-- Optional menu bar icon, global shortcut, and open at login.
+- Menu bar icon (on by default), optional global shortcut and open at login.

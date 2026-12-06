@@ -36,7 +36,7 @@ enum Prefs {
             Key.roots: defaultRoots,
             Key.excludes: defaultExcludes,
             Key.persistIndex: true,
-            Key.showMenuBarIcon: false,
+            Key.showMenuBarIcon: true,
             Key.hotKeyEnabled: false,
             Key.hotKeyCode: 49,            // Space
             Key.hotKeyModifiers: 0x1800,   // Control + Option

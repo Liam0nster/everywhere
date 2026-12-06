@@ -55,12 +55,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             item.button?.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Everywhere")
             item.button?.target = self
-            item.button?.action = #selector(toggleMainWindow)
+            item.button?.action = #selector(statusItemClicked)
+            item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
             statusItem = item
         } else if let item = statusItem {
             NSStatusBar.system.removeStatusItem(item)
             statusItem = nil
         }
+    }
+
+    /// Click shows or hides the window; right-click (or Control-click) opens a menu.
+    @objc private func statusItemClicked() {
+        let event = NSApp.currentEvent
+        guard event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true else {
+            toggleMainWindow()
+            return
+        }
+        let menu = NSMenu()
+        for (title, action) in [("Show Everywhere", #selector(showMainWindow)),
+                                ("Settings…", #selector(showSettings))] {
+            menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Everywhere", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        statusItem?.menu = menu
+        statusItem?.button?.performClick(nil)
+        statusItem?.menu = nil
     }
 
     @objc private func applyHotKeySetting() {
