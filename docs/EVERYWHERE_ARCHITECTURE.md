@@ -8,6 +8,7 @@ Package.swift
 Sources/
   EverywhereCore/          index, scanner, query language, cache, file watcher (no UI)
     FileIndex.swift          in-memory index: storage, search, live updates
+    ChildLinks.swift         which entries sit in which folder, for live updates
     DiskScanner.swift        parallel disk walk and name sorting
     DirectoryReader.swift    bulk directory reads (getattrlistbulk)
     Query.swift              search syntax parser and matcher
@@ -101,6 +102,10 @@ magic number, a small JSON header (counts, event number, folder lists, volume
 history IDs), then the raw columns. It writes to a temporary file and renames
 it into place. The file is owner-read/write only and its folder owner-only.
 
+It is written after a scan, on quit, and every 30 minutes if something changed.
+The whole file is rewritten each time, so the interval is kept long; anything
+newer than the last save is replayed from FSEvents at the next launch.
+
 Loading checks every offset and parent number before using the data and
 discards the file on any mismatch, falling back to a rescan. The cache is also
 discarded when the folder lists or a volume's history ID changed.
@@ -126,9 +131,11 @@ granting Full Disk Access. It links no networking code.
 
 ## Trade-offs and limits
 
-- **Memory for speed.** The whole index lives in RAM: roughly 80 bytes per file
-  in practice (about 230 MB for 2.9 million files, peaking near 380 MB while
-  building).
+- **Memory for speed.** The whole index lives in RAM.
+- **Spare room.** The columns are allocated about 6% larger than needed, so new
+  files do not force every column to be copied.
+- **Hidden window.** Hiding empties the results list and icon cache to free
+  graphics memory; showing it runs the search again.
 - **Capacity.** Entry numbers are Int32 and name offsets UInt32: about 2 billion
   entries and 4 GB of names. The scanner stops adding entries at those limits.
 - **Names only.** No content search, no folder sizes.

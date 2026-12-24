@@ -364,6 +364,46 @@ func standardTree() throws -> Fixture {
         #expect(f.find("page.txt", in: index) == ["Résumé.pdf/page.txt"])
     }
 
+    @Test func keepsFolderListsRightThroughManyChanges() throws {
+        let f = try Fixture()
+        let names = (0..<20).map { "dir/item\($0).txt" }
+        for name in names { try f.file(name) }
+        let index = try f.scan()
+
+        // Removes from the front, middle and end of the folder's list.
+        for i in [0, 1, 9, 18, 19] {
+            try FileManager.default.removeItem(atPath: f.path(names[i]))
+            index.apply([(f.path(names[i]), false)])
+        }
+        try f.file("dir/later.txt")
+        index.apply([(f.path("dir/later.txt"), false)])
+        try FileManager.default.removeItem(atPath: f.path("dir/later.txt"))
+        try f.file("dir/last.txt")
+        index.apply([(f.path("dir/later.txt"), false), (f.path("dir/last.txt"), false)])
+
+        #expect(index.count == 2 + 15 + 1)
+        index.apply([(f.path("dir"), true)])
+        #expect(index.count == 2 + 15 + 1)
+        #expect(f.find("file:", in: index).count == 16)
+
+        try FileManager.default.removeItem(atPath: f.path("dir"))
+        index.apply([(f.path("dir"), false)])
+        #expect(index.count == 1)
+    }
+
+    @Test func pathSortIncludesFoldersAddedLater() throws {
+        let f = try Fixture()
+        try f.file("b/x.bin")
+        try f.file("d/x.bin")
+        let index = try f.scan()
+        try f.file("a/x.bin")
+        try f.file("c/x.bin")
+        index.apply([(f.path("a"), false)])
+        index.apply([(f.path("c"), false)])
+        // Folders found after the scan follow their older siblings, oldest first.
+        #expect(f.find("ext:bin", in: index, sort: .path) == ["b/x.bin", "d/x.bin", "a/x.bin", "c/x.bin"])
+    }
+
     @Test func ignoresPathsOutsideTheIndex() throws {
         let f = try standardTree()
         let index = try f.scan(excludes: ["Projects"])
@@ -394,6 +434,19 @@ func standardTree() throws -> Fixture {
 
         let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         #expect(mode == 0o600)
+    }
+
+    @Test func leavesRoomForNewFiles() throws {
+        let f = try standardTree()
+        let scanned = try f.scan()
+        let cache = try Fixture()
+        let url = URL(fileURLWithPath: cache.path("index.bin"))
+        try IndexCache.save(scanned, header: header(f), to: url)
+        let loaded = try #require(IndexCache.load(from: url)).index
+        for index in [scanned, loaded] {
+            #expect(index.columns.parent.capacity > index.columns.count)
+            #expect(index.columns.blob.capacity > index.columns.blob.count)
+        }
     }
 
     @Test func compactsAFragmentedIndexOnLoad() throws {

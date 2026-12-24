@@ -31,11 +31,12 @@ enum IndexBuilder {
 
         var out = EntryColumns()
         let n = liveEntries.count
-        out.blob.reserveCapacity(source.blob.count)
-        out.nameOff.reserveCapacity(n); out.nameLen.reserveCapacity(n)
-        out.lowOff.reserveCapacity(n); out.lowLen.reserveCapacity(n)
-        out.parent.reserveCapacity(n); out.size.reserveCapacity(n)
-        out.mtime.reserveCapacity(n); out.flags.reserveCapacity(n)
+        out.blob.reserveCapacity(EntryColumns.capacity(for: source.blob.count))
+        let room = EntryColumns.capacity(for: n)
+        out.nameOff.reserveCapacity(room); out.nameLen.reserveCapacity(room)
+        out.lowOff.reserveCapacity(room); out.lowLen.reserveCapacity(room)
+        out.parent.reserveCapacity(room); out.size.reserveCapacity(room)
+        out.mtime.reserveCapacity(room); out.flags.reserveCapacity(room)
         source.withRaw { v in
             for old in liveEntries {
                 let i = Int(old)

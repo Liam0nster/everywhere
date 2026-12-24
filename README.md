@@ -21,8 +21,8 @@ them as fast as you can type.
 - **Out of the way.** Press ⌘ twice anywhere to show or hide the window, or
   click the menu bar icon. Optional custom shortcut and open at login.
 
-On one Apple silicon Mac with 2.9 million files, the first index took about
-20 seconds, searches took 2–10 ms, and the app used about 230 MB of memory.
+On one Apple silicon Mac with 2.5–2.9 million files, the first index took about
+20 seconds and searches took 2–10 ms.
 
 ![A filtered search in dark mode](docs/screenshots/search-dark.png)
 

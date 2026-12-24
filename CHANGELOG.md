@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Memory optimizations.
+
 ## 1.1.0
 
 - Press ⌘ twice in any app to show or hide the window (on by default; Settings →

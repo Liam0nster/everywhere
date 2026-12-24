@@ -134,8 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func toggleMainWindow() {
         guard Prefs.bool(Prefs.Key.onboardingDone) else { return }
         if NSApp.isActive, mainWindow.window?.isKeyWindow == true {
-            mainWindow.window?.orderOut(nil)
-            NSApp.hide(nil)
+            mainWindow.hide()
         } else {
             mainWindow.show()
         }

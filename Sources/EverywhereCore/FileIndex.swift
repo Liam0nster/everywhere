@@ -28,6 +28,11 @@ struct EntryColumns {
 
     var count: Int { parent.count }
 
+    /// Room to allocate for `n` items. Without spare room, the first new file
+    /// makes every column copy itself into one twice the size, and the old
+    /// copies linger. Unused spare room costs no physical memory.
+    static func capacity(for n: Int) -> Int { n + n / 16 + 4096 }
+
     func withRaw<R>(_ body: (RawView) throws -> R) rethrows -> R {
         try blob.withUnsafeBufferPointer { blob in
             try nameOff.withUnsafeBufferPointer { nameOff in
@@ -158,7 +163,8 @@ public final class FileIndex {
     var sortedCount: Int
     var live: Int
     var changeCount: UInt64 = 0
-    var children: [Int32: [Int32]]?
+    /// Built on the first change to the index.
+    var links: ChildLinks?
     var rootEntries: [(path: String, index: Int32)] = []
     var pathRank: [Int32] = []
     var pathRankChange: UInt64 = .max
@@ -329,17 +335,15 @@ public final class FileIndex {
     private func preparePathRank() {
         write {
             guard pathRankChange != changeCount else { return }
-            ensureChildren()
+            ensureLinks()
             var rank = [Int32](repeating: 0, count: columns.count)
             var next: Int32 = 0
             var stack = rootEntries.map(\.index).sorted(by: >)
             while let dir = stack.popLast() {
                 rank[Int(dir)] = next
                 next += 1
-                guard let kids = children?[dir] else { continue }
-                for kid in kids.reversed() where columns.flags[Int(kid)] & EntryFlags.directory != 0 {
-                    stack.append(kid)
-                }
+                let folders = links?.children(of: dir).filter { columns.flags[Int($0)] & EntryFlags.directory != 0 }
+                stack.append(contentsOf: (folders ?? []).sorted(by: >))
             }
             pathRank = rank
             pathRankChange = changeCount
@@ -348,14 +352,9 @@ public final class FileIndex {
 
     // MARK: Updating
 
-    func ensureChildren() {
-        guard children == nil else { return }
-        var map: [Int32: [Int32]] = [:]
-        for i in 0..<columns.count where columns.flags[i] & EntryFlags.deleted == 0 {
-            let p = columns.parent[i]
-            if p >= 0 { map[p, default: []].append(Int32(i)) }
-        }
-        children = map
+    func ensureLinks() {
+        guard links == nil else { return }
+        links = ChildLinks(parent: columns.parent, flags: columns.flags)
     }
 
     /// Brings the index in line with the disk for each changed path.
@@ -364,7 +363,7 @@ public final class FileIndex {
     public func apply(_ changes: [(path: String, rescan: Bool)]) -> Bool {
         guard !changes.isEmpty else { return false }
         return write {
-            ensureChildren()
+            ensureLinks()
             let reader = DirectoryReader()
             var changed = false
             for change in changes where applyOne(change.path, rescan: change.rescan, reader) {
@@ -440,7 +439,7 @@ public final class FileIndex {
             changed = true
         }
         if rescan, isDir {
-            for kid in children?[current] ?? [] { remove(kid) }
+            for kid in links?.detachChildren(of: current) ?? [] { remove(kid) }
             scanSubtree(current, currentPath, reader)
             changed = true
         }
@@ -464,10 +463,9 @@ public final class FileIndex {
     }
 
     private func findChild(of parent: Int32, named name: [UInt8]) -> Int32? {
-        guard let kids = children?[parent] else { return nil }
-        return columns.withRaw { v in
+        columns.withRaw { v in
             name.withUnsafeBufferPointer { n in
-                kids.first { compareBytes(v.name(Int($0)), n) == 0 }
+                links?.firstChild(of: parent) { compareBytes(v.name(Int($0)), n) == 0 }
             }
         }
     }
@@ -497,7 +495,7 @@ public final class FileIndex {
         name.withUnsafeBufferPointer {
             columns.append(name: $0, parent: parent, size: size, mtime: mtime, flags: flags)
         }
-        children?[parent, default: []].append(entry)
+        links?.append(parent: parent)
         live += 1
         return entry
     }
@@ -523,17 +521,14 @@ public final class FileIndex {
     /// Tombstones an entry and everything below it.
     private func remove(_ entry: Int32) {
         let parent = columns.parent[Int(entry)]
-        if parent >= 0, var siblings = children?[parent] {
-            siblings.removeAll { $0 == entry }
-            children?[parent] = siblings.isEmpty ? nil : siblings
-        }
+        if parent >= 0 { links?.unlink(entry, from: parent) }
         var stack = [entry]
         while let e = stack.popLast() {
             let i = Int(e)
             guard columns.flags[i] & EntryFlags.deleted == 0 else { continue }
             columns.flags[i] |= EntryFlags.deleted
             live -= 1
-            if let kids = children?.removeValue(forKey: e) { stack.append(contentsOf: kids) }
+            stack.append(contentsOf: links?.detachChildren(of: e) ?? [])
         }
     }
 

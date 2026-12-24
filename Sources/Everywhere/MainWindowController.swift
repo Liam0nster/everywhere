@@ -68,6 +68,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private var runningSearch: CancelFlag?
     private var progressTimer: Timer?
     private var previewURLs: [URL] = []
+    /// True while the window is hidden and the results list has been emptied.
+    private var isReleased = false
+    private var keptSelection = Set<Int32>()
 
     /// Mirrors the table's sort descriptor, which the table saves and restores itself.
     private var sortKey = SortKey.name
@@ -114,6 +117,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         controller.onContentChange = { [weak self] in self?.indexContentChanged() }
         NotificationCenter.default.addObserver(self, selector: #selector(indexStateChanged),
                                                name: .indexStateChanged, object: controller)
+        NotificationCenter.default.addObserver(self, selector: #selector(releaseResults),
+                                               name: NSApplication.didHideNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(restoreResults),
+                                               name: NSApplication.didUnhideNotification, object: nil)
         indexStateChanged()
     }
 
@@ -264,7 +271,47 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     func show() {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        restoreResults()
         focusSearch(nil)
+    }
+
+    func hide() {
+        window?.orderOut(nil)
+        NSApp.hide(nil)
+        // Only frees the graphics memory once the window is off screen.
+        releaseResults()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        // After the window has actually gone.
+        DispatchQueue.main.async { self.releaseResults() }
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        restoreResults()
+    }
+
+    /// The rows on screen hold most of the window's graphics memory (about
+    /// 100 MB after some use), so let them go while nobody is looking.
+    @objc private func releaseResults() {
+        guard !isReleased else { return }
+        isReleased = true
+        runningSearch?.cancel()
+        searchNumber += 1
+        keptSelection = Set(tableView.selectedRowIndexes.filter { $0 < results.count }.map { results[$0] })
+        results = []
+        rowCache = [:]
+        iconCache.removeAllObjects()
+        tableView.reloadData()
+        window?.displayIfNeeded()
+        CATransaction.flush()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Memory.releaseFreed() }
+    }
+
+    @objc private func restoreResults() {
+        guard isReleased else { return }
+        isReleased = false
+        runSearch()
     }
 
     @objc func focusSearch(_ sender: Any?) {
@@ -319,6 +366,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     private func indexContentChanged() {
+        if isReleased {
+            // Don't hold on to an index that has since been rebuilt.
+            if resultsIndex !== controller.index {
+                resultsIndex = nil
+                keptSelection = []
+            }
+            return
+        }
         // Only refresh while someone can see it.
         guard window?.isVisible == true || resultsIndex !== controller.index else { return }
         runSearch()
@@ -347,6 +402,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     func runSearch() {
+        guard !isReleased else { return }
         runningSearch?.cancel()
         searchNumber += 1
         guard let index = controller.index else {
@@ -370,7 +426,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private func display(_ found: [Int32], from index: FileIndex?) {
         // Keep the same files selected when the list is refreshed underneath them.
         var selected = Set<Int32>()
+        let returning = !keptSelection.isEmpty
         if resultsIndex === index {
+            selected = keptSelection
             for row in tableView.selectedRowIndexes where row < results.count { selected.insert(results[row]) }
         }
         results = found
@@ -384,12 +442,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                 if rows.count == selected.count { break }
             }
         }
+        keptSelection = []
         tableView.selectRowIndexes(rows, byExtendingSelection: false)
+        if returning, let first = rows.first { tableView.scrollRowToVisible(first) }
         updateStatus()
         refreshPreview()
     }
 
     private func updateStatus() {
+        guard !isReleased else { return }
         let count = countFormatter.string(from: results.count as NSNumber) ?? "\(results.count)"
         var text = results.count == 1 ? "1 item" : "\(count) items"
         let selected = tableView.numberOfSelectedRows

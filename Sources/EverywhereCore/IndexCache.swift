@@ -73,7 +73,7 @@ public enum IndexCache {
         func take<T>(_ count: Int, as _: T.Type) -> [T]? {
             let bytes = count * MemoryLayout<T>.stride
             guard count >= 0, bytes <= data.count - cursor else { return nil }
-            let array = [T](unsafeUninitializedCapacity: count) { buffer, initialized in
+            let array = [T](unsafeUninitializedCapacity: EntryColumns.capacity(for: count)) { buffer, initialized in
                 data.withUnsafeBytes { raw in
                     UnsafeMutableRawBufferPointer(buffer).copyMemory(
                         from: UnsafeRawBufferPointer(rebasing: raw[cursor..<cursor + bytes]))

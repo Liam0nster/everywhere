@@ -1,6 +1,13 @@
 import AppKit
 import EverywhereCore
 
+enum Memory {
+    /// Hands memory the app has already freed back to macOS.
+    static func releaseFreed() {
+        malloc_zone_pressure_relief(nil, 0)
+    }
+}
+
 /// Owns the index: loads or builds it, keeps it current, and saves it.
 /// Everything here runs on the main thread unless noted.
 final class IndexController {
@@ -21,6 +28,9 @@ final class IndexController {
     private var watcher: FileWatcher?
     private var epoch = 0
     private var saveTimer: Timer?
+    /// How often changes are written out. Anything newer is replayed from the
+    /// file-system event history at the next launch.
+    private static let saveInterval: TimeInterval = 30 * 60
 
     /// State shared with the watcher's queue.
     private let lock = NSLock()
@@ -100,8 +110,10 @@ final class IndexController {
         state = .ready
         startWatching(index, since: eventID)
         saveTimer?.invalidate()
-        saveTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.save() }
+        saveTimer = Timer.scheduledTimer(withTimeInterval: Self.saveInterval, repeats: true) { [weak self] _ in self?.save() }
         onContentChange?()
+        // A moment later, once the scanner or cache reader has let go.
+        work.asyncAfter(deadline: .now() + 2) { Memory.releaseFreed() }
     }
 
     // MARK: Watching
@@ -175,6 +187,7 @@ final class IndexController {
             let header = IndexCache.Header(eventID: eventID, roots: index.roots, excludes: index.excludes,
                                            volumeIDs: Self.volumeIDs(index.roots))
             try? IndexCache.save(index, header: header, to: url)
+            Memory.releaseFreed()
         }
         if wait { work.sync(execute: job) } else { work.async(execute: job) }
     }
